@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>テスト画像ジェネレーター | Rutile3</title>
+    <meta name="description" content="寸法や模様を指定してテスト画像を作成。PNG・JPEG・WebPの出力、境界値のZIP一括生成に対応。">
+    <link rel="icon" href="favicon.png">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="style.css">
+    <script defer src="patterns.js"></script>
+    <script defer src="binary.js"></script>
+    <script defer src="app.js"></script>
+</head>
+<body>
+    <header><div class="wrap line">
+        <h1><span class="mark" aria-hidden="true"></span>テスト画像ジェネレーター</h1>
+        <a href="https://link-hub.rutile3.com/" target="_blank" rel="noopener">by Rutile3 <img src="avatar.png" alt=""></a>
+    </div></header>
+    <main class="wrap">
+        <div class="line intro">
+            <p>寸法とパターンを選んで、ブラウザ内でテスト画像を作成します。</p>
+            <div class="tools">
+                <button id="remember" type="button">設定を保存</button>
+                <button id="restore" type="button">読み込み</button>
+                <button id="reset" type="button">↺ リセット</button>
+            </div>
+        </div>
+        <div id="notice" role="status"></div>
+        <div class="layout">
+            <form id="settings" class="panel">
+                <section>
+                    <h2><b>01</b>画像サイズ</h2>
+                    <select id="preset" aria-label="サイズプリセット"></select>
+                    <div class="dimensions">
+                        <label>幅（px）<input id="w" type="number" min="1" max="4096" required value="512"></label>
+                        <button id="swap" type="button" title="幅と高さを入れ替える" aria-label="幅と高さを入れ替える">⇄</button>
+                        <label>高さ（px）<input id="h" type="number" min="1" max="4096" required value="512"></label>
+                    </div>
+                    <div class="line"><label><input type="checkbox" id="lock"> 縦横比を固定</label><small>各辺 1 〜 4,096 px</small></div>
+                </section>
+                <section>
+                    <h2><b>02</b>パターン</h2>
+                    <select id="pattern" aria-label="画像パターン">
+                        <option value="target">四隅マーカー・中央十字</option>
+                        <option value="label">サイズ表記</option>
+                        <option value="solid">単色</option>
+                        <option value="clear">完全透過</option>
+                        <option value="check">市松模様</option>
+                        <option value="grid">グリッド</option>
+                        <option value="bars">カラーバー</option>
+                        <option value="gradient">カラーグラデーション</option>
+                        <option value="gray">グレースケール</option>
+                        <option value="alpha">アルファグラデーション</option>
+                        <option value="noise">ノイズ</option>
+                        <option value="diagonal">斜線</option>
+                        <option value="rings">同心円</option>
+                    </select>
+                    <div class="pair" id="colors">
+                        <label>色 1<span class="color"><input type="color" id="a" value="#142c49"><input id="hexA" aria-label="色1 HEX" value="#142C49" pattern="#[0-9a-fA-F]{6}" required maxlength="7"></span></label>
+                        <label id="second">色 2<span class="color"><input type="color" id="b" value="#31cfb1"><input id="hexB" aria-label="色2 HEX" value="#31CFB1" pattern="#[0-9a-fA-F]{6}" required maxlength="7"></span></label>
+                    </div>
+                    <label id="spacing">間隔（px）<input id="step" type="number" min="1" max="4096" value="16" required></label>
+                    <label id="random">シード値<input id="seed" type="number" min="0" max="4294967295" value="42" required></label>
+                    <label class="slider" id="opacity">不透明度<input type="range" id="alpha" min="0" max="100" value="100"><output for="alpha"></output></label>
+                </section>
+                <section>
+                    <h2><b>03</b>出力設定</h2>
+                    <div class="choices" role="group" aria-label="出力形式">
+                        <input type="radio" id="png" name="format" value="png" checked><label for="png">PNG</label>
+                        <input type="radio" id="jpg" name="format" value="jpeg"><label for="jpg">JPEG</label>
+                        <input type="radio" id="webp" name="format" value="webp"><label for="webp">WebP</label>
+                    </div>
+                    <small id="matte">JPEG の透明部分は白に合成します。</small>
+                    <label class="slider" id="compression">品質<input type="range" id="quality" min="0" max="100" value="95"><output for="quality"></output></label>
+                    <label>ファイル名<input id="name" maxlength="90" autocomplete="off" placeholder="自動生成"></label>
+                    <div id="padding">
+                        <label><input type="checkbox" id="exact"> PNG の容量を指定</label>
+                        <label id="bytesLabel">目標バイト数（最大 16 MiB）<input id="bytes" type="number" min="1" max="16777216" value="5000000" required></label>
+                    </div>
+                </section>
+            </form>
+            <div class="right">
+                <section class="panel viewer">
+                    <div class="line">
+                        <h2>プレビュー</h2>
+                        <div class="choices" role="group" aria-label="表示倍率">
+                            <input type="radio" id="fit" name="view" checked><label for="fit">全体表示</label>
+                            <input type="radio" id="actual" name="view"><label for="actual">原寸表示</label>
+                        </div>
+                    </div>
+                    <div class="stage checker fit" id="stage"><canvas id="canvas" aria-label="生成したテスト画像"></canvas></div>
+                    <div class="line info"><strong id="size"></strong><label><input type="checkbox" id="checker" checked> 透過確認用の市松模様</label></div>
+                    <div id="status" role="status"></div>
+                    <button class="btn btn-primary" id="save" disabled>画像をダウンロード</button>
+                </section>
+                <section class="panel batch">
+                    <h2>境界値テスト用 ZIP</h2>
+                    <p id="summary"></p>
+                    <button class="btn btn-outline-primary" id="zip" disabled>境界値を一括ダウンロード</button>
+                    <div role="status" id="batchStatus"></div>
+                </section>
+            </div>
+        </div>
+    </main>
+    <footer><div class="wrap line">© 2026 Rutile3
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLSdkCNtwiFneyPwpUewOZgqvZr6_-kfLQG428WMq1EK4Km0inQ/viewform?usp=pp_url&amp;entry.1006266992=テスト画像ジェネレーター" target="_blank" rel="noopener">フィードバック</a>
+    </div></footer>
+</body>
+</html>
